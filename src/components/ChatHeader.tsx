@@ -40,7 +40,7 @@ export default function ChatHeader({
             onClick={onReset}
             aria-label="Start a new conversation"
             title="Start a new conversation"
-            className="hit-target text-chat-bar-ink focus-visible:outline-chat-bar-ink"
+            className="hit-target grid size-9 place-items-center rounded-pill text-chat-bar-ink hover:bg-paper/70 hover:text-accent active:scale-[0.96] focus-visible:outline-chat-bar-ink motion-safe:transition-[background-color,color,transform]"
           >
             <RotateCcw size={18} />
           </button>

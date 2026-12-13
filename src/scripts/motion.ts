@@ -27,15 +27,21 @@ function heroRecede() {
   );
 }
 
-// Spring on press feedback: the link answers the pointer, not just its colour.
+// Spring on hover and press: the link answers the pointer, not just its colour.
 function springLinks() {
   if (!finePointer()) return;
   const spring = { type: "spring", stiffness: 420, damping: 26 } as const;
   for (const link of document.querySelectorAll<HTMLElement>("[data-spring]")) {
-    const grow = () => animate(link, { scale: 1.04 }, spring);
+    const grow = () => animate(link, { scale: 1.03 }, spring);
+    const press = () => animate(link, { scale: 0.96 }, spring);
     const settle = () => animate(link, { scale: 1 }, spring);
     link.addEventListener("pointerenter", grow);
     link.addEventListener("pointerleave", settle);
+    link.addEventListener("pointerdown", press);
+    link.addEventListener("pointerup", () =>
+      link.matches(":hover") ? grow() : settle(),
+    );
+    link.addEventListener("pointercancel", settle);
     link.addEventListener("focus", grow);
     link.addEventListener("blur", settle);
   }
