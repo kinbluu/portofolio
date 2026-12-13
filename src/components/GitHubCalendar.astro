@@ -29,7 +29,7 @@ const updatedOn = new Intl.DateTimeFormat("en-US", {
 
 <div class="flex flex-col gap-5">
   <div class="flex flex-col gap-1">
-    <p class="type-stat">
+    <p class="type-stat tabular-nums">
       <span class="lg:hidden">{count.format(recent.total)} contributions</span>
       <span class="max-lg:hidden">
         {count.format(year.total)} contributions
@@ -41,9 +41,9 @@ const updatedOn = new Intl.DateTimeFormat("en-US", {
     </p>
   </div>
   <!-- ponytail: 90-day view has ~13 columns, capped so tablets don't get giant cells. -->
-  <ContributionGrid view={recent} class="max-w-96 lg:hidden" />
+  <ContributionGrid view={recent} class="mx-auto w-full max-w-96 lg:hidden" />
   <ContributionGrid view={year} class="max-lg:hidden" />
-  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div class="mx-auto flex w-full max-w-96 flex-col items-center gap-3 sm:flex-row sm:items-center sm:justify-between lg:max-w-none">
     <TextLink href={`https://github.com/${calendar.login}`} class="font-medium">
       @{calendar.login}
     </TextLink>
