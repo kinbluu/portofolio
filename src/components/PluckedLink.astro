@@ -182,6 +182,7 @@ const { href, class: className, current = false } = Astro.props;
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    transition: color 180ms var(--rm3-ease-out);
   }
   .pluck-label {
     position: relative;
@@ -218,11 +219,14 @@ const { href, class: className, current = false } = Astro.props;
   }
   .pluck-link[aria-current="page"] {
     color: var(--rm3-ink);
-    font-weight: 700;
+  }
+  .pluck-link:not(.site-wordmark)[aria-current="page"] {
+    font-weight: 600;
   }
   .pluck-link:focus-visible {
     outline: 2px solid var(--rm3-accent);
-    outline-offset: 4px;
+    outline-offset: 3px;
+    border-radius: var(--rm3-radius-xs);
   }
   .pluck-link:focus-visible svg {
     clip-path: inset(0 -1px);
@@ -233,6 +237,7 @@ const { href, class: className, current = false } = Astro.props;
     transition: none;
   }
   @media (prefers-reduced-motion: reduce) {
+    .pluck-link,
     .pluck-link svg,
     .pluck-link path {
       transition: none;
