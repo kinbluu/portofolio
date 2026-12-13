@@ -72,11 +72,11 @@ const bubble = "w-fit max-w-[85%] px-3.5 py-2.5 text-body/[1.5] wrap-anywhere";
 const assistantBubble = `${bubble} rounded-[16px_16px_16px_4px] bg-paper ring-1 ring-line ring-inset`;
 const userBubble = `${bubble} ml-auto rounded-[16px_16px_4px_16px] bg-accent text-paper`;
 const chip =
-  "hit-target min-h-11 w-fit rounded-pill bg-paper px-3 py-[7px] text-left text-caption/[1.5] font-medium text-accent ring-1 ring-accent ring-inset hover:bg-tint motion-safe:transition-colors";
+  "hit-target min-h-11 w-fit rounded-pill bg-paper px-3.5 py-[7px] text-left text-caption/[1.5] font-medium text-accent ring-1 ring-accent ring-inset hover:bg-tint active:scale-[0.97] motion-safe:transition-[background-color,transform]";
 const promptChip =
-  "hit-target flex min-h-11 w-full items-center justify-center rounded-pill bg-paper px-3 py-[7px] text-center text-caption/[1.5] font-medium text-accent ring-1 ring-accent ring-inset hover:bg-tint motion-safe:transition-colors";
+  "hit-target flex min-h-11 w-full items-center justify-center rounded-pill bg-paper px-4 py-[7px] text-center text-caption/[1.5] font-medium text-ink ring-1 ring-line ring-inset hover:bg-tint hover:text-accent hover:ring-accent active:scale-[0.98] motion-safe:transition-[background-color,color,box-shadow,transform]";
 const roundButton =
-  "grid size-11 shrink-0 place-items-center rounded-pill bg-accent text-paper hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-colors";
+  "grid size-11 shrink-0 place-items-center rounded-pill bg-accent text-paper hover:bg-accent-hover enabled:active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 motion-safe:transition-[background-color,transform]";
 
 export function ChatMarkdown({
   content,
@@ -456,7 +456,7 @@ function ChatView({
               setInput(event.target.value);
               if (event.target.value.length < maxLength) setClipped(false);
             }}
-            className="h-11 min-w-0 flex-1 rounded-pill bg-soft px-4 text-body-l sm:text-body/[1.5] text-ink placeholder:text-muted disabled:opacity-60"
+            className="h-11 min-w-0 flex-1 rounded-pill bg-soft px-4 text-body-l sm:text-body/[1.5] text-ink ring-1 ring-transparent ring-inset placeholder:text-muted focus:ring-line disabled:opacity-60 motion-safe:transition-[box-shadow,background-color]"
           />
           {isLoading ? (
             <button
