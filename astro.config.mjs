@@ -11,6 +11,28 @@ export default defineConfig({
   adapter: cloudflare({ imageService: "compile" }),
   session: false,
   integrations: [react()],
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data:",
+        "connect-src 'self'",
+        "frame-ancestors 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "object-src 'none'",
+      ],
+      scriptDirective: {
+        // The inline theme bootstrap in Layout.astro is rendered via set:html, which Astro does
+        // not hash automatically. Keep this in sync when that script changes.
+        hashes: ["sha256-UB1oQp/c5cPEEGxzbNI3a4LcXVwAxvnofAbhj4TUUqU="],
+      },
+      // Only style attributes are allowed inline; <style> elements stay hash-checked.
+      styleDirective: {
+        resources: [{ resource: "'unsafe-inline'", kind: "attribute" }],
+      },
+    },
+  },
   fonts: [
     {
       provider: fontProviders.google(),

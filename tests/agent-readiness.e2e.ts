@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:4322";
@@ -55,12 +56,22 @@ for (const path of paths) {
     );
     assert.ok(body.includes(`property="og:image" content="${origin}/og.png"`));
     assert.match(body, /property="og:type"/);
-    const person = JSON.parse(
+    const graph = JSON.parse(
       body.match(
         /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
       )?.[1] ?? "{}",
+    )["@graph"];
+    const person = graph.find(
+      (node: { "@type"?: string }) => node["@type"] === "Person",
     );
-    assert.equal(person["@type"], "Person");
+    const website = graph.find(
+      (node: { "@type"?: string }) => node["@type"] === "WebSite",
+    );
+    assert.ok(person);
+    assert.ok(website);
+    assert.equal(person["@id"], `${origin}/#person`);
+    assert.equal(website["@id"], `${origin}/#website`);
+    assert.equal(website.publisher["@id"], person["@id"]);
     assert.equal(person.url, `${origin}/`);
     assert.ok(person.description?.length > 20);
     if (path === "/" && process.env.CHECK_CONTENT_RATIO === "1") {
@@ -177,6 +188,20 @@ test("sitemap, robots and llms.txt form a crawlable public index", async () => {
     const linked = await request(new URL(match[1]!).pathname, "*/*");
     assert.equal(linked.status, 200, match[1]);
   }
+});
+
+test("CSP allows the inline theme bootstrap", async () => {
+  const response = await request("/", "text/html");
+  const inline = (await response.text()).match(
+    /<script>([\s\S]*?)<\/script>/,
+  )?.[1];
+  assert.ok(inline);
+  assert.match(inline, /portfolio-theme/);
+  const hash = `sha256-${createHash("sha256").update(inline).digest("base64")}`;
+  assert.ok(
+    response.headers.get("content-security-policy")?.includes(`'${hash}'`),
+    `CSP is missing ${hash}`,
+  );
 });
 
 test("API validation is not converted to a Markdown page", async () => {
