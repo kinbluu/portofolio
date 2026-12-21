@@ -23,6 +23,15 @@ const varies = (response: Response) =>
       .includes("accept"),
     "Vary must include Accept",
   );
+const assertCspHasHash = (headers: Headers, html: string, hash: string) => {
+  const policy =
+    headers.get("content-security-policy") ??
+    html
+      .match(/<meta[^>]*http-equiv="content-security-policy"[^>]*>/i)?.[0]
+      ?.match(/content="([^"]*)"/i)?.[1];
+  assert.ok(policy, "CSP is missing from the response");
+  assert.ok(policy.includes(`'${hash}'`), `CSP is missing ${hash}`);
+};
 
 for (const path of paths) {
   test(`${path} negotiates Markdown and HTML with complete raw content`, async () => {
@@ -190,21 +199,31 @@ test("sitemap, robots and llms.txt form a crawlable public index", async () => {
   }
 });
 
-test("CSP allows the inline theme bootstrap", async () => {
+test("CSP header allows the inline theme bootstrap", async () => {
   const response = await request("/", "text/html");
   const html = await response.text();
   const inline = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
   assert.ok(inline);
   assert.match(inline, /portfolio-theme/);
   const hash = `sha256-${createHash("sha256").update(inline).digest("base64")}`;
-  const meta = html.match(
-    /<meta[^>]*http-equiv="content-security-policy"[^>]*>/i,
-  )?.[0];
-  const policy =
-    response.headers.get("content-security-policy") ??
-    meta?.match(/content="([^"]*)"/i)?.[1];
-  assert.ok(policy, "CSP is missing from the response");
-  assert.ok(policy.includes(`'${hash}'`), `CSP is missing ${hash}`);
+  assert.ok(
+    response.headers.get("content-security-policy"),
+    "checkpoint 5.4 requires a CSP response header",
+  );
+  assertCspHasHash(response.headers, html, hash);
+});
+
+test("CSP fallback reads a meta policy and rejects a wrong hash", () => {
+  const hash = "sha256-abc123=";
+  const html = `<meta http-equiv="content-security-policy" content="default-src 'self'; script-src 'self' '${hash}'">`;
+  assertCspHasHash(new Headers(), html, hash);
+  assert.throws(() =>
+    assertCspHasHash(
+      new Headers(),
+      `<meta http-equiv="content-security-policy" content="default-src 'self'">`,
+      hash,
+    ),
+  );
 });
 
 test("API validation is not converted to a Markdown page", async () => {
