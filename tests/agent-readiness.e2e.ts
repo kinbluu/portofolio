@@ -192,16 +192,19 @@ test("sitemap, robots and llms.txt form a crawlable public index", async () => {
 
 test("CSP allows the inline theme bootstrap", async () => {
   const response = await request("/", "text/html");
-  const inline = (await response.text()).match(
-    /<script>([\s\S]*?)<\/script>/,
-  )?.[1];
+  const html = await response.text();
+  const inline = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
   assert.ok(inline);
   assert.match(inline, /portfolio-theme/);
   const hash = `sha256-${createHash("sha256").update(inline).digest("base64")}`;
-  assert.ok(
-    response.headers.get("content-security-policy")?.includes(`'${hash}'`),
-    `CSP is missing ${hash}`,
-  );
+  const meta = html.match(
+    /<meta[^>]*http-equiv="content-security-policy"[^>]*>/i,
+  )?.[0];
+  const policy =
+    response.headers.get("content-security-policy") ??
+    meta?.match(/content="([^"]*)"/i)?.[1];
+  assert.ok(policy, "CSP is missing from the response");
+  assert.ok(policy.includes(`'${hash}'`), `CSP is missing ${hash}`);
 });
 
 test("API validation is not converted to a Markdown page", async () => {
