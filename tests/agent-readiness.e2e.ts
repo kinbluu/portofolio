@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
+import { renderCspMetaTag } from "astro/runtime/server/render/head.js";
 
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:4322";
 const origin = "https://kinbluu.biz.id";
@@ -22,6 +24,15 @@ const varies = (response: Response) =>
       .includes("accept"),
     "Vary must include Accept",
   );
+const assertCspHasHash = (headers: Headers, html: string, hash: string) => {
+  const policy =
+    headers.get("content-security-policy") ??
+    html
+      .match(/<meta[^>]*http-equiv="content-security-policy"[^>]*>/i)?.[0]
+      ?.match(/content="([^"]*)"/i)?.[1];
+  assert.ok(policy, "CSP is missing from the response");
+  assert.ok(policy.includes(`'${hash}'`), `CSP is missing ${hash}`);
+};
 
 for (const path of paths) {
   test(`${path} negotiates Markdown and HTML with complete raw content`, async () => {
@@ -55,12 +66,22 @@ for (const path of paths) {
     );
     assert.ok(body.includes(`property="og:image" content="${origin}/og.png"`));
     assert.match(body, /property="og:type"/);
-    const person = JSON.parse(
+    const graph = JSON.parse(
       body.match(
         /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
       )?.[1] ?? "{}",
+    )["@graph"];
+    const person = graph.find(
+      (node: { "@type"?: string }) => node["@type"] === "Person",
     );
-    assert.equal(person["@type"], "Person");
+    const website = graph.find(
+      (node: { "@type"?: string }) => node["@type"] === "WebSite",
+    );
+    assert.ok(person);
+    assert.ok(website);
+    assert.equal(person["@id"], `${origin}/#person`);
+    assert.equal(website["@id"], `${origin}/#website`);
+    assert.equal(website.publisher["@id"], person["@id"]);
     assert.equal(person.url, `${origin}/`);
     assert.ok(person.description?.length > 20);
     if (path === "/" && process.env.CHECK_CONTENT_RATIO === "1") {
@@ -177,6 +198,32 @@ test("sitemap, robots and llms.txt form a crawlable public index", async () => {
     const linked = await request(new URL(match[1]!).pathname, "*/*");
     assert.equal(linked.status, 200, match[1]);
   }
+});
+
+test("CSP header allows the inline theme bootstrap", async () => {
+  const response = await request("/", "text/html");
+  const html = await response.text();
+  const inline = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(inline);
+  assert.match(inline, /portfolio-theme/);
+  const hash = `sha256-${createHash("sha256").update(inline).digest("base64")}`;
+  assert.ok(
+    response.headers.get("content-security-policy"),
+    "checkpoint 5.4 requires a CSP response header",
+  );
+  assertCspHasHash(response.headers, html, hash);
+});
+
+test("CSP fallback reads a meta policy and rejects a wrong hash", () => {
+  const hash = "sha256-abc123=";
+  const meta = renderCspMetaTag({
+    directives: ["default-src 'self'"],
+    scriptDirective: { resources: [], hashes: [], strictDynamic: false },
+    styleDirective: { resources: [], hashes: [] },
+    _metadata: { extraScriptHashes: [hash], extraStyleHashes: [] },
+  } as unknown as Parameters<typeof renderCspMetaTag>[0]);
+  assertCspHasHash(new Headers(), meta, hash);
+  assert.throws(() => assertCspHasHash(new Headers(), meta, "sha256-missing="));
 });
 
 test("API validation is not converted to a Markdown page", async () => {

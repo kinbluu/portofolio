@@ -18,22 +18,40 @@ const canonical =
   !noindex && Astro.site && new URL(Astro.url.pathname, Astro.site).href;
 const socialImage = Astro.site && new URL("/og.png", Astro.site).href;
 const socialImageAlt = `${profile.name}, ${profile.role} in ${profile.location}.`;
+const siteUrl = (Astro.site ?? new URL("https://kinbluu.biz.id/")).href;
+const personId = new URL("#person", siteUrl).href;
+const websiteId = new URL("#website", siteUrl).href;
 
-const person = {
+const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "Person",
-  name: profile.name,
-  jobTitle: profile.role,
-  description: `${profile.role} in ${profile.location}. ${profile.headlineLines.join(" ")}`,
-  email: `mailto:${profile.email}`,
-  telephone: profile.phone,
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Surabaya",
-    addressCountry: "ID",
-  },
-  sameAs: [profile.github, profile.linkedin],
-  url: Astro.site?.href,
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": websiteId,
+      url: siteUrl,
+      name: profile.name,
+      description,
+      inLanguage: "en",
+      publisher: { "@id": personId },
+    },
+    {
+      "@type": "Person",
+      "@id": personId,
+      name: profile.name,
+      jobTitle: profile.role,
+      description: `${profile.role} in ${profile.location}. ${profile.headlineLines.join(" ")}`,
+      email: `mailto:${profile.email}`,
+      telephone: profile.phone,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Surabaya",
+        addressCountry: "ID",
+      },
+      sameAs: [profile.github, profile.linkedin],
+      url: siteUrl,
+      mainEntityOfPage: { "@id": websiteId },
+    },
+  ],
 };
 ---
 
@@ -94,7 +112,7 @@ const person = {
       </>
     )}
 
-    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     {Astro.site && <link rel="sitemap" href="/sitemap.xml" />}
     <link rel="describedby" href="/llms.txt" type="text/plain" />
     {!noindex && (
