@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import { renderCspMetaTag } from "astro/runtime/server/render/head.js";
 
 const base = process.env.TEST_BASE_URL ?? "http://127.0.0.1:4322";
 const origin = "https://kinbluu.biz.id";
@@ -215,15 +216,14 @@ test("CSP header allows the inline theme bootstrap", async () => {
 
 test("CSP fallback reads a meta policy and rejects a wrong hash", () => {
   const hash = "sha256-abc123=";
-  const html = `<meta http-equiv="content-security-policy" content="default-src 'self'; script-src 'self' '${hash}'">`;
-  assertCspHasHash(new Headers(), html, hash);
-  assert.throws(() =>
-    assertCspHasHash(
-      new Headers(),
-      `<meta http-equiv="content-security-policy" content="default-src 'self'">`,
-      hash,
-    ),
-  );
+  const meta = renderCspMetaTag({
+    directives: ["default-src 'self'"],
+    scriptDirective: { resources: [], hashes: [], strictDynamic: false },
+    styleDirective: { resources: [], hashes: [] },
+    _metadata: { extraScriptHashes: [hash], extraStyleHashes: [] },
+  } as unknown as Parameters<typeof renderCspMetaTag>[0]);
+  assertCspHasHash(new Headers(), meta, hash);
+  assert.throws(() => assertCspHasHash(new Headers(), meta, "sha256-missing="));
 });
 
 test("API validation is not converted to a Markdown page", async () => {
